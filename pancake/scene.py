@@ -20,6 +20,7 @@ DEFAULT = dict(
     pan_r=0.065, pan_mass=0.060, pan_off=0.075, lip_h=0.014, lip_tilt=35.0,
     cake_r=0.0375, cake_h=0.009, cake_m=0.040, mu=0.4,
     solref=(0.006, 0.5), cake_geom="spheres", cake_xy=(0.0, 0.0),
+    edit=None,     # 組み上がる前の場面に手を入れる関数（実験用）
     plate=None,    # 皿の中心 (x, z)。None なら置かない
     visual=True,   # False＝腕の見た目のメッシュを外す（計算だけのとき。質量は XML の inertial なので物理は同じ）
 )
@@ -146,6 +147,7 @@ def build(**kw):
             a, t2 = 2 * np.pi * i / 20, np.deg2rad(60); er, et = np.array([np.cos(a), np.sin(a), 0]), np.array([-np.sin(a), np.cos(a), 0]); up = np.cos(t2) * np.array([0, 0, 1]) + np.sin(t2) * er
             q = np.zeros(4); mujoco.mju_mat2Quat(q, np.column_stack([np.cross(et, up), et, up]).flatten())
             pl.add_geom(name=f"plate_lip{i}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[0.0015, np.pi * (R0 + 0.013) / 20 * 1.08, 0.009], pos=er * R0 + up * 0.008, quat=q, rgba=white, **con)
+    if p["edit"]: p["edit"](spec, p, con, cc)
     m = spec.compile()
     return m, p
 

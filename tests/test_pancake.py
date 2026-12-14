@@ -34,3 +34,10 @@ def test_learned_swing_beats_the_formula():
     for i, s in enumerate(ev.scenes(13, 20)):
         for k in n: r.reset(s, knots(ev.SW[k])[0][0], i); n[k] += flip(r, ev.SW[k], 1)
     assert n["fixed2"] > n["formula"]
+
+
+def test_settling_moves_a_slippery_disc_to_the_rim():
+    from pancake.settle import EdgeRig, settle
+    from pancake.scene import rel
+    r = EdgeRig("spheres"); s = dict(ev.scenes(14, 1)[0], mu=.22, xy=np.zeros(2)); r.reset(s, knots(ev.SW["fixed2"])[0][0], 0)
+    assert settle(r) and r.seated(1) and rel(r.d, r.ids)[0][0] > .015
