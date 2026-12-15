@@ -126,8 +126,8 @@ def build(**kw):
     cake.inertia = [mass * (3 * cr**2 + h**2) / 12] * 2 + [mass * cr**2 / 2]
     cake.ipos, cake.iquat = [0, 0, 0], [1, 0, 0, 0]
     vis = dict(type=mujoco.mjtGeom.mjGEOM_CYLINDER, contype=0, conaffinity=0)
-    cake.add_geom(name="cake_top", size=[cr, h / 4, 0], pos=[0, 0, h / 4], rgba=[0.80, 0.50, 0.18, 1], **vis)
-    cake.add_geom(name="cake_bot", size=[cr, h / 4, 0], pos=[0, 0, -h / 4], rgba=[0.99, 0.90, 0.62, 1], **vis)
+    cake.add_geom(name="cake_top", size=[cr, h / 4, 0], pos=[0, 0, h / 4], rgba=[0.99, 0.90, 0.66, 1], **vis)
+    cake.add_geom(name="cake_bot", size=[cr, h / 4, 0], pos=[0, 0, -h / 4], rgba=[0.72, 0.42, 0.15, 1], **vis)
     if p["cake_geom"] == "spheres":
         for i in range(12):
             a = 2 * np.pi * i / 12

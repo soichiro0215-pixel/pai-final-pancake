@@ -1,4 +1,4 @@
-"""付け足しの技：フライパンから 20 cm 先の皿へ、裏返さずに投げて盛る。
+"""付け足しの技：フライパンから 20 cm 先の低い皿（高さ 6 cm）へ、裏返さずに投げて盛る。
  python -m pancake.plate train SEED STATE.json  → 2 段の探索（1 つの条件で形を見つける → 条件を変えながら直す）
  python -m pancake.plate test SEED N            → 新しい N 場面の成功率
 3 回続けて返す課題とは別の技。採点の主張には混ぜない。"""
@@ -12,9 +12,10 @@ from .evaluate import DATA, scenes
 from .motion import follow, hermite, knots
 from .rig import Rig
 
-PLATE = (0.62, 0.16)                                   # 皿の中心（前後, 高さ）[m]
-MU = np.array([-.5, .5, -.2, .2, .1, -.1, .2, .1, 1.5, -1.0, 0., -.4, .4, 0, .30, .15, .30])
-SD = np.array([.35, .35, .3, .3, .35, .35, .35, .4, 2.0, 2.0, 2.0, .3, .3, .15, .08, .05, .08])
+PLATE = (0.62, float(os.environ.get("PLATE_H", .06)))                             # 皿の中心（前後, 高さ）[m]
+MU = np.array([-.5, .5, -.1, .1, .05, -.1, .2, .1, 1.5, -1.0, 0., -.4, .4, 0, .30, .15, .30])
+SD = np.array([.35, .35, .2, .2, .25, .35, .35, .4, 2.0, 2.0, 2.0, .3, .3, .15, .08, .05, .08])
+LOW, NOSE = float(os.environ.get("LOW", .17)), np.deg2rad(float(os.environ.get("NOSE", 45)))                       # フライパンをこれより下げない・前下がりはここまで（床すれすれまで下げる見苦しい振りかぶりを防ぐ）
 _r = {}
 
 
@@ -34,17 +35,18 @@ def toss(a):
     """戻り値＝（報酬, 成功）。報酬＝皿の高さを通るときの近さ・傾き・止まったか。"""
     x, item, seed = a; r = rig(); d, ids = r.d, r.ids; Q, V, T = knots(x); lo, hi = ids.rng[1:4, 0] + .02, ids.rng[1:4, 1] - .02
     if np.any(Q < lo) or np.any(Q > hi): return -5 - float(np.clip(lo - Q, 0, None).sum() + np.clip(Q - hi, 0, None).sum()), False
-    r.reset(item, Q[0], seed); z = dict(gap=9., hit=None, pen=0., up=1.)
+    r.reset(item, Q[0], seed); z = dict(gap=9., hit=None, pen=0., up=1., ugly=0.)
 
     def f(t):
         p, P = d.xpos[ids.cake], d.xpos[ids.pan]; g = float(np.hypot(p[0] - PLATE[0], p[1])); z["gap"] = min(z["gap"], np.hypot(g, max(0, PLATE[1] - p[2])))
         if z["hit"] is None and p[2] < PLATE[1] + .03 and p[0] > P[0] + .05: z["hit"], z["up"] = g, d.xmat[ids.cake].reshape(3, 3)[2, 2]
         if P[0] > PLATE[0] - .15 and P[2] < PLATE[1] + .06: z["pen"] = max(z["pen"], P[0] - PLATE[0] + .15)          # フライパンと皿の重なり
+        z["ugly"] = max(z["ugly"], 5 * (LOW - P[2]), np.arcsin(np.clip(-d.xmat[ids.pan].reshape(3, 3)[2, 0], -1, 1)) - NOSE)
         z["pen"] = max(z["pen"], .04 - P[2], .10 - P[0]); return hermite(Q, V, T, t)
     follow(r, f, T[-1] + .9); ok = served(r); p = d.xpos[ids.cake]; s = -4 * min(z["gap"], .5)
     if z["hit"] is not None: s += 1.5 - 8 * min(z["hit"], .2) + z["up"]
     if np.hypot(p[0] - PLATE[0], p[1]) < .065 and p[2] > PLATE[1]: s += 1.5
-    return float(s + 3 * ok - 20 * max(z["pen"], 0)), ok
+    return float(s + 3 * ok - 20 * max(z["pen"], 0) - 12 * max(z["ugly"], 0)), ok and z["ugly"] <= 0.02
 
 
 def rate(pool, x, S, base=5_000_000): return int(sum(q[1] for q in pool.map(toss, [(x, s, base + i) for i, s in enumerate(S)], chunksize=5)))
